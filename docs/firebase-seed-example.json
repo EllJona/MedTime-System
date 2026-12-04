@@ -1,0 +1,84 @@
+{
+  "_auth": {
+    "uid": "uid_demo",
+    "email": "joao@email.com",
+    "password": "troque-esta-senha-123",
+    "displayName": "João Paciente"
+  },
+  "users": {
+    "uid_demo": {
+      "name": "João Paciente",
+      "email": "joao@email.com",
+      "is_active": true,
+      "created_at": { "$serverTimestamp": true },
+      "updated_at": { "$serverTimestamp": true }
+    }
+  },
+  "patients": {
+    "pat_demo": {
+      "user_id": "uid_demo",
+      "created_by_user_id": "uid_demo",
+      "name": "João Paciente",
+      "max_pills_per_60_minutes": 3,
+      "health_notes": "Refluxo",
+      "is_active": true,
+      "created_at": { "$serverTimestamp": true },
+      "updated_at": { "$serverTimestamp": true }
+    }
+  },
+  "patient_users": {
+    "pat_demo_uid_demo": {
+      "patient_id": "pat_demo",
+      "user_id": "uid_demo",
+      "relationship_type": "self",
+      "permissions": {
+        "view": true,
+        "manage_medications": true,
+        "manage_schedules": true,
+        "view_history": true,
+        "confirm_doses": true,
+        "manage_patient": true
+      },
+      "status": "active",
+      "created_at": { "$serverTimestamp": true },
+      "updated_at": { "$serverTimestamp": true }
+    }
+  },
+  "medications": {
+    "med_para": {
+      "patient_id": "pat_demo",
+      "name": "Paracetamol",
+      "unit": "tablet",
+      "default_quantity_per_dose": 1,
+      "notes": "Após o almoço",
+      "is_active": true,
+      "created_at": { "$serverTimestamp": true },
+      "updated_at": { "$serverTimestamp": true }
+    }
+  },
+  "schedules": {
+    "sch_para": {
+      "patient_id": "pat_demo",
+      "medication_id": "med_para",
+      "quantity_per_dose": 1,
+      "first_dose_at": { "$timestamp": "2026-11-30T11:00:00Z" },
+      "interval_minutes": 480,
+      "status": "active",
+      "created_at": { "$serverTimestamp": true },
+      "updated_at": { "$serverTimestamp": true }
+    }
+  },
+  "dose_logs": {
+    "dose_001": {
+      "patient_id": "pat_demo",
+      "schedule_id": "sch_para",
+      "medication_id": "med_para",
+      "medication_name_snapshot": "Paracetamol",
+      "unit": "tablet",
+      "quantity": 1,
+      "scheduled_at": { "$timestamp": "2026-11-30T11:00:00Z" },
+      "status": "scheduled",
+      "created_at": { "$serverTimestamp": true }
+    }
+  }
+}

@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function linkId(patientId) { return patientId + '_' + uid(); }
+    function myLink(patientId) {
+      return get(/databases/$(database)/documents/patient_users/$(linkId(patientId))).data;
+    }
+    function hasPatientAccess(patientId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/patient_users/$(linkId(patientId)))
+        && myLink(patientId).status == 'active';
+    }
+    function isSelf(patientId) {
+      return hasPatientAccess(patientId) && myLink(patientId).relationship_type == 'self';
+    }
+    function hasPerm(patientId, perm) {
+      return hasPatientAccess(patientId)
+        && (isSelf(patientId) || myLink(patientId).permissions[perm] == true);
+    }
+
+    match /users/{userId} {
+      allow read, create, update: if signedIn() && uid() == userId;
+      allow delete: if false;
+    }
+
+    match /patients/{patientId} {
+      allow read: if hasPatientAccess(patientId);
+      allow create: if signedIn();
+      allow update: if hasPatientAccess(patientId);
+      allow delete: if false;
+    }
+
+    match /patient_users/{linkId} {
+      allow read: if signedIn() && (resource.data.user_id == uid() || hasPatientAccess(resource.data.patient_id));
+      allow create: if signedIn();
+      allow update: if signedIn() && (resource.data.user_id == uid() || isSelf(resource.data.patient_id));
+      allow delete: if false;
+    }
+
+    match /invitations/{id} {
+      allow read, create, update: if signedIn();
+      allow delete: if false;
+    }
+
+    match /medications/{id} {
+      allow read: if hasPatientAccess(resource.data.patient_id);
+      allow create: if signedIn() && hasPerm(request.resource.data.patient_id, 'manage_medications');
+      allow update: if hasPerm(resource.data.patient_id, 'manage_medications');
+      allow delete: if false;
+    }
+
+    match /schedules/{id} {
+      allow read: if hasPatientAccess(resource.data.patient_id);
+      allow create: if signedIn() && hasPerm(request.resource.data.patient_id, 'manage_schedules');
+      allow update: if hasPerm(resource.data.patient_id, 'manage_schedules');
+      allow delete: if false;
+    }
+
+    // Cliente pode criar scheduled, cancelar scheduled e confirmar taken/not_taken
+    // (self ou cuidador com permissão) a partir de scheduled/released/awaiting_confirmation.
+    match /dose_logs/{id} {
+      allow read: if hasPatientAccess(resource.data.patient_id);
+      allow create: if signedIn()
+        && hasPerm(request.resource.data.patient_id, 'manage_schedules')
+        && request.resource.data.status == 'scheduled';
+      allow update: if hasPatientAccess(resource.data.patient_id) && (
+        (hasPerm(resource.data.patient_id, 'manage_schedules')
+          && resource.data.status == 'scheduled'
+          && request.resource.data.status in ['cancelled', 'not_taken', 'scheduled'])
+        ||
+        (hasPerm(resource.data.patient_id, 'confirm_doses')
+          && resource.data.status in ['scheduled', 'released', 'awaiting_confirmation']
+          && request.resource.data.status in ['taken', 'not_taken'])
+      );
+      allow delete: if false;
+    }
+
+    match /devices/{id} {
+      allow read: if hasPatientAccess(resource.data.patient_id);
+      allow create: if signedIn() && hasPatientAccess(request.resource.data.patient_id);
+      allow update: if hasPatientAccess(resource.data.patient_id);
+      allow delete: if false;
+    }
+
+    match /supply_sessions/{id} {
+      allow read: if hasPatientAccess(resource.data.patient_id);
+      allow create: if signedIn() && hasPatientAccess(request.resource.data.patient_id);
+      allow update: if hasPatientAccess(resource.data.patient_id);
+      allow delete: if false;
+    }
+
+    match /device_events/{id} {
+      allow read: if signedIn();
+      allow write: if false; // Cloud Functions (Admin SDK)
+    }
+  }
+}

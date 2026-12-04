@@ -1,0 +1,22 @@
+{
+  "name": "medtime-system",
+  "private": true,
+  "scripts": {
+    "build:front": "npm run build --prefix frontend",
+    "build:functions": "npm run build --prefix functions",
+    "build": "npm run build:front",
+    "verify": "node scripts/verify-build.mjs",
+    "seed:dry": "node scripts/seed.mjs --dry-run",
+    "deploy:firebase": "npm run build:front && npx firebase-tools deploy --only hosting,firestore:rules,firestore:indexes",
+    "deploy:vercel": "npx vercel --prod"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  },
+  "devDependencies": {
+    "@vercel/node": "^5.1.8",
+    "firebase-tools": "^15.38.1",
+    "typescript": "^5.7.2",
+    "vercel": "^41.0.0"
+  }
+}

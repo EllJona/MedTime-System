@@ -1,0 +1,1 @@
+"""MedTime backend application package."""

@@ -1,0 +1,220 @@
+{
+  "$schemaNote": "Schema lógico do MedTime para Firestore. Use IDs de documento gerados pelo Firestore (ou uid do Auth em users).",
+  "collections": {
+    "users": {
+      "docId": "{uid}",
+      "fields": {
+        "name": { "type": "string", "required": true },
+        "email": { "type": "string", "required": true },
+        "is_active": { "type": "boolean", "default": true },
+        "created_at": { "type": "timestamp", "required": true },
+        "updated_at": { "type": "timestamp", "required": true }
+      },
+      "indexes": ["email"],
+      "notes": "Não armazenar senha. Use Firebase Authentication."
+    },
+    "patients": {
+      "docId": "{patientId}",
+      "fields": {
+        "user_id": { "type": "string", "required": false, "ref": "users/{uid}" },
+        "name": { "type": "string", "required": true },
+        "max_pills_per_60_minutes": { "type": "number", "required": true, "min": 2, "max": 10, "default": 3 },
+        "health_notes": { "type": "string", "required": false },
+        "is_active": { "type": "boolean", "default": true },
+        "created_at": { "type": "timestamp", "required": true },
+        "updated_at": { "type": "timestamp", "required": true }
+      },
+      "indexes": ["user_id", "is_active"]
+    },
+    "patient_users": {
+      "docId": "{linkId}",
+      "fields": {
+        "patient_id": { "type": "string", "required": true, "ref": "patients/{patientId}" },
+        "user_id": { "type": "string", "required": true, "ref": "users/{uid}" },
+        "relationship_type": { "type": "string", "enum": ["self", "caregiver"], "required": true },
+        "permissions": {
+          "type": "map",
+          "default": {
+            "view": true,
+            "manage_medications": true,
+            "manage_schedules": true,
+            "view_history": true,
+            "confirm_doses": true
+          }
+        },
+        "status": { "type": "string", "enum": ["pending", "active", "revoked"], "default": "active" },
+        "created_at": { "type": "timestamp", "required": true },
+        "updated_at": { "type": "timestamp", "required": true }
+      },
+      "indexes": [
+        ["patient_id", "user_id"],
+        ["user_id", "status"],
+        ["patient_id", "status"]
+      ],
+      "uniqueness": "patient_id + user_id"
+    },
+    "invitations": {
+      "docId": "{invitationId}",
+      "fields": {
+        "patient_id": { "type": "string", "required": true },
+        "invited_email": { "type": "string", "required": false },
+        "token_hash": { "type": "string", "required": true },
+        "created_by_user_id": { "type": "string", "required": true },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted_pending_approval", "approved", "expired"],
+          "default": "pending"
+        },
+        "expires_at": { "type": "timestamp", "required": true },
+        "accepted_at": { "type": "timestamp", "required": false },
+        "accepted_by_user_id": { "type": "string", "required": false },
+        "created_at": { "type": "timestamp", "required": true }
+      },
+      "indexes": ["token_hash", "patient_id", "status"]
+    },
+    "medications": {
+      "docId": "{medicationId}",
+      "fields": {
+        "patient_id": { "type": "string", "required": true },
+        "name": { "type": "string", "required": true },
+        "unit": { "type": "string", "enum": ["tablet", "capsule"], "required": true },
+        "default_quantity_per_dose": { "type": "number", "required": true, "min": 0.5, "default": 1 },
+        "notes": { "type": "string", "required": false },
+        "is_active": { "type": "boolean", "default": true },
+        "created_at": { "type": "timestamp", "required": true },
+        "updated_at": { "type": "timestamp", "required": true }
+      },
+      "indexes": [
+        ["patient_id", "is_active"],
+        ["patient_id", "name"]
+      ]
+    },
+    "schedules": {
+      "docId": "{scheduleId}",
+      "fields": {
+        "patient_id": { "type": "string", "required": true },
+        "medication_id": { "type": "string", "required": true },
+        "quantity_per_dose": { "type": "number", "required": true, "min": 0.5 },
+        "first_dose_at": { "type": "timestamp", "required": true },
+        "interval_minutes": { "type": "number", "required": true, "enumHint": [240, 360, 480, 720, 1440] },
+        "status": { "type": "string", "enum": ["active", "paused", "deleted"], "default": "active" },
+        "created_at": { "type": "timestamp", "required": true },
+        "updated_at": { "type": "timestamp", "required": true }
+      },
+      "indexes": [
+        ["patient_id", "status"],
+        ["medication_id", "status"]
+      ]
+    },
+    "dose_logs": {
+      "docId": "{doseId}",
+      "fields": {
+        "patient_id": { "type": "string", "required": true },
+        "schedule_id": { "type": "string", "required": false },
+        "medication_id": { "type": "string", "required": false },
+        "device_id": { "type": "string", "required": false },
+        "medication_name_snapshot": { "type": "string", "required": true },
+        "unit": { "type": "string", "enum": ["tablet", "capsule"], "required": true },
+        "quantity": { "type": "number", "required": true },
+        "scheduled_at": { "type": "timestamp", "required": true },
+        "released_at": { "type": "timestamp", "required": false },
+        "confirmed_at": { "type": "timestamp", "required": false },
+        "status": {
+          "type": "string",
+          "enum": ["scheduled", "released", "awaiting_confirmation", "taken", "not_taken"],
+          "default": "scheduled"
+        },
+        "confirmed_by_user_id": { "type": "string", "required": false },
+        "notes": { "type": "string", "required": false },
+        "created_at": { "type": "timestamp", "required": true }
+      },
+      "indexes": [
+        ["patient_id", "scheduled_at"],
+        ["patient_id", "status"],
+        ["schedule_id", "status"]
+      ]
+    },
+    "devices": {
+      "docId": "{deviceId}",
+      "fields": {
+        "patient_id": { "type": "string", "required": true },
+        "device_identifier": { "type": "string", "required": true },
+        "device_secret_hash": { "type": "string", "required": true },
+        "is_active": { "type": "boolean", "default": true },
+        "last_seen_at": { "type": "timestamp", "required": false },
+        "last_sync_at": { "type": "timestamp", "required": false },
+        "configuration_version": { "type": "number", "default": 1 },
+        "firmware_info": { "type": "string", "required": false },
+        "created_at": { "type": "timestamp", "required": true },
+        "updated_at": { "type": "timestamp", "required": true }
+      },
+      "indexes": ["device_identifier", "patient_id"],
+      "uniqueness": "device_identifier"
+    },
+    "device_events": {
+      "docId": "{eventId}",
+      "fields": {
+        "device_id": { "type": "string", "required": true },
+        "dose_log_id": { "type": "string", "required": false },
+        "external_event_id": { "type": "string", "required": true },
+        "event_type": {
+          "type": "string",
+          "enum": ["dose_released", "missed_offline", "actuation_failed", "heartbeat_detail"],
+          "required": true
+        },
+        "occurred_at": { "type": "timestamp", "required": true },
+        "received_at": { "type": "timestamp", "required": true },
+        "payload": { "type": "map|string", "required": false },
+        "processing_status": { "type": "string", "default": "processed" }
+      },
+      "indexes": [
+        ["device_id", "external_event_id"],
+        ["device_id", "occurred_at"]
+      ],
+      "uniqueness": "device_id + external_event_id"
+    }
+  },
+  "seedExample": {
+    "users/uid_demo": {
+      "name": "João Paciente",
+      "email": "joao@email.com",
+      "is_active": true
+    },
+    "patients/pat_demo": {
+      "user_id": "uid_demo",
+      "name": "João Paciente",
+      "max_pills_per_60_minutes": 3,
+      "health_notes": "Refluxo",
+      "is_active": true
+    },
+    "patient_users/link_self": {
+      "patient_id": "pat_demo",
+      "user_id": "uid_demo",
+      "relationship_type": "self",
+      "permissions": {
+        "view": true,
+        "manage_medications": true,
+        "manage_schedules": true,
+        "view_history": true,
+        "confirm_doses": true
+      },
+      "status": "active"
+    },
+    "medications/med_para": {
+      "patient_id": "pat_demo",
+      "name": "Paracetamol",
+      "unit": "tablet",
+      "default_quantity_per_dose": 1,
+      "notes": "Após o almoço",
+      "is_active": true
+    },
+    "schedules/sch_para": {
+      "patient_id": "pat_demo",
+      "medication_id": "med_para",
+      "quantity_per_dose": 1,
+      "first_dose_at": "2026-11-26T11:00:00Z",
+      "interval_minutes": 480,
+      "status": "active"
+    }
+  }
+}

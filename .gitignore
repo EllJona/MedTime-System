@@ -1,0 +1,32 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.db
+.pytest_cache/
+.mypy_cache/
+.idea/
+.vscode/
+backend/test_medtime.db
+backend/medtime.db
+
+# Firebase / Node
+node_modules/
+frontend/dist/
+functions/lib/
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+*-debug.log
+
+# Firmware secrets
+firmware/**/secrets.h
+!firmware/**/secrets.h.example
+
+# Vercel / service account
+.vercel
+*-firebase-adminsdk-*.json
+serviceAccount*.json
+.env
+.env.local

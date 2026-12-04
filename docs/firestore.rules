@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    // Vínculo ativo entre o usuário logado e o paciente
+    function hasPatientAccess(patientId) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/patient_users/$(patientId + '_' + uid())) ||
+        existsAfterLookup(patientId);
+    }
+
+    // Fallback: busca por query não é possível nas rules.
+    // Por isso usamos docId determinístico: patientId_uid
+    function existsAfterLookup(patientId) {
+      return get(/databases/$(database)/documents/patient_users/$(patientId + '_' + uid())).data.status == 'active'
+        && get(/databases/$(database)/documents/patient_users/$(patientId + '_' + uid())).data.user_id == uid();
+    }
+
+    function isSelfLink(patientId) {
+      return get(/databases/$(database)/documents/patient_users/$(patientId + '_' + uid())).data.relationship_type == 'self';
+    }
+
+    function canManageMeds(patientId) {
+      return isSelfLink(patientId) ||
+        get(/databases/$(database)/documents/patient_users/$(patientId + '_' + uid())).data.permissions.manage_medications == true;
+    }
+
+    function canManageSchedules(patientId) {
+      return isSelfLink(patientId) ||
+        get(/databases/$(database)/documents/patient_users/$(patientId + '_' + uid())).data.permissions.manage_schedules == true;
+    }
+
+    function canConfirmDoses(patientId) {
+      return isSelfLink(patientId) ||
+        get(/databases/$(database)/documents/patient_users/$(patientId + '_' + uid())).data.permissions.confirm_doses == true;
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && uid() == userId;
+      allow create: if signedIn() && uid() == userId;
+      allow update: if signedIn() && uid() == userId;
+      allow delete: if false;
+    }
+
+    match /patients/{patientId} {
+      allow read: if hasPatientAccess(patientId);
+      allow create: if signedIn();
+      allow update: if hasPatientAccess(patientId);
+      allow delete: if hasPatientAccess(patientId) && isSelfLink(patientId);
+    }
+
+    match /patient_users/{linkId} {
+      allow read: if signedIn() &&
+        (resource.data.user_id == uid() || hasPatientAccess(resource.data.patient_id));
+      allow create: if signedIn();
+      allow update: if signedIn() &&
+        (resource.data.user_id == uid() || isSelfLink(resource.data.patient_id));
+      allow delete: if signedIn() && isSelfLink(resource.data.patient_id);
+    }
+
+    match /invitations/{invitationId} {
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update: if signedIn();
+      allow delete: if false;
+    }
+
+    match /medications/{medicationId} {
+      allow read: if hasPatientAccess(resource.data.patient_id);
+      allow create: if signedIn() && canManageMeds(request.resource.data.patient_id);
+      allow update: if hasPatientAccess(resource.data.patient_id) && canManageMeds(resource.data.patient_id);
+      allow delete: if hasPatientAccess(resource.data.patient_id) && canManageMeds(resource.data.patient_id);
+    }
+
+    match /schedules/{scheduleId} {
+      allow read: if hasPatientAccess(resource.data.patient_id);
+      allow create: if signedIn() && canManageSchedules(request.resource.data.patient_id);
+      allow update: if hasPatientAccess(resource.data.patient_id) && canManageSchedules(resource.data.patient_id);
+      allow delete: if hasPatientAccess(resource.data.patient_id) && canManageSchedules(resource.data.patient_id);
+    }
+
+    match /dose_logs/{doseId} {
+      allow read: if hasPatientAccess(resource.data.patient_id);
+      allow create: if signedIn() && canManageSchedules(request.resource.data.patient_id);
+      allow update: if hasPatientAccess(resource.data.patient_id) && canConfirmDoses(resource.data.patient_id);
+      allow delete: if false; // preservar histórico
+    }
+
+    match /devices/{deviceId} {
+      allow read: if hasPatientAccess(resource.data.patient_id);
+      allow create: if signedIn() && hasPatientAccess(request.resource.data.patient_id);
+      allow update: if hasPatientAccess(resource.data.patient_id);
+      allow delete: if hasPatientAccess(resource.data.patient_id) && isSelfLink(resource.data.patient_id);
+    }
+
+    match /device_events/{eventId} {
+      // Eventos do ESP32 normalmente passam por Cloud Functions/admin SDK.
+      // Cliente autenticado só lê.
+      allow read: if signedIn();
+      allow write: if false;
+    }
+  }
+}
