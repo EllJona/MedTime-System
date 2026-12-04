@@ -9,14 +9,20 @@ O **painel** e a **API do ESP** sobem na Vercel (hobby free).
 2. **Generate new private key** → baixa o JSON
 3. **Não** commit o arquivo
 
-## 2. Projeto na Vercel
+## 2. Projeto na Vercel (dashboard)
+
+1. **+ Create New** → Project → `EllJona/MedTime-System`
+2. Em **frontend**, clique **Import single project** (ignore o FastAPI/`backend`)
+3. Root Directory deve ficar `frontend`
+4. Em Environment Variables, adicione:
 
 ```bash
+# ou via CLI na raiz (alternativa)
 npx vercel login
 npx vercel
 ```
 
-No dashboard Vercel → Project → Settings → Environment Variables:
+Variáveis:
 
 | Name | Value |
 | --- | --- |

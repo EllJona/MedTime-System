@@ -11,7 +11,9 @@
   },
   "dependencies": {
     "firebase": "^13.4.0",
+    "firebase-admin": "^12.7.0",
     "lucide-react": "^1.72.0",
+    "medtime-system": "file:..",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"
@@ -21,6 +23,7 @@
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@vercel/node": "^5.1.8",
     "@vitejs/plugin-react": "^6.1.2",
     "oxlint": "^1.90.0",
     "tailwindcss": "^4.3.5",
