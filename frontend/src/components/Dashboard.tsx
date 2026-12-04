@@ -1,4 +1,4 @@
-import { Package, Plus } from 'lucide-react'
+import { Cpu, Package, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Medication } from '../types'
 import { useMedStore } from '../store/useMedStore'
@@ -11,6 +11,7 @@ import { Tabs } from './Tabs'
 import { TreatmentsView } from './TreatmentsView'
 import { DeleteModal } from './modals/DeleteModal'
 import { MedicationModal } from './modals/MedicationModal'
+import { RegisterDeviceModal } from './modals/RegisterDeviceModal'
 import { SupplyModal } from './modals/SupplyModal'
 
 interface DashboardProps {
@@ -25,6 +26,7 @@ export function Dashboard({ onOpenProfile }: DashboardProps) {
 
   const [medModalOpen, setMedModalOpen] = useState(false)
   const [supplyOpen, setSupplyOpen] = useState(false)
+  const [registerOpen, setRegisterOpen] = useState(false)
   const [editingMed, setEditingMed] = useState<Medication | null>(null)
   const [deleteMed, setDeleteMed] = useState<Medication | null>(null)
 
@@ -52,6 +54,14 @@ export function Dashboard({ onOpenProfile }: DashboardProps) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setRegisterOpen(true)}
+            className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium text-xs sm:text-sm px-4 py-2 rounded-lg flex items-center gap-2"
+          >
+            <Cpu className="w-4 h-4" />
+            <span>Registrar caixa</span>
+          </button>
           <button
             type="button"
             onClick={() => setSupplyOpen(true)}
@@ -102,6 +112,7 @@ export function Dashboard({ onOpenProfile }: DashboardProps) {
       />
       <DeleteModal open={deleteMed != null} medication={deleteMed} onClose={() => setDeleteMed(null)} />
       <SupplyModal open={supplyOpen} onClose={() => setSupplyOpen(false)} />
+      <RegisterDeviceModal open={registerOpen} onClose={() => setRegisterOpen(false)} />
     </div>
   )
 }
