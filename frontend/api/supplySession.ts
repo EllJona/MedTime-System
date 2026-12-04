@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { db, getAdmin } from './_lib/admin'
+import { db, fieldValue } from './_lib/admin'
 import { verifyPatientUser, verifyUserToken } from './_lib/deviceAuth'
 import { handleOptions, readBody } from './_lib/http'
 
@@ -40,7 +40,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return
     }
 
-    const FV = getAdmin().firestore.FieldValue
+    const FV = fieldValue()
     const now = FV.serverTimestamp()
 
     if (action === 'start') {

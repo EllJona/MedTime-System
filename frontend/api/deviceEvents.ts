@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { db, getAdmin } from './_lib/admin'
+import { db, fieldValue, timestamp } from './_lib/admin'
 import { authenticateDevice } from './_lib/deviceAuth'
 import { handleOptions, readBody } from './_lib/http'
 
@@ -48,8 +48,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
-    const FV = getAdmin().firestore.FieldValue
-    const TS = getAdmin().firestore.Timestamp
+    const FV = fieldValue()
+    const TS = timestamp()
 
     await db().collection('device_events').doc(eventDocId).set({
       device_id: device.id,

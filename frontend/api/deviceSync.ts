@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { db, getAdmin } from './_lib/admin'
+import { db, fieldValue } from './_lib/admin'
 import { authenticateDevice } from './_lib/deviceAuth'
 import { handleOptions } from './_lib/http'
 
@@ -22,8 +22,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const pending = data.pending_command || null
 
     await db().collection('devices').doc(device.id).update({
-      last_seen_at: getAdmin().firestore.FieldValue.serverTimestamp(),
-      last_sync_at: getAdmin().firestore.FieldValue.serverTimestamp(),
+      last_seen_at: fieldValue().serverTimestamp(),
+      last_sync_at: fieldValue().serverTimestamp(),
     })
 
     const now = new Date()

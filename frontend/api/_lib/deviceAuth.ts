@@ -1,5 +1,5 @@
 import type { VercelRequest } from '@vercel/node'
-import { db, sha256 } from './admin'
+import { auth, db, sha256 } from './admin'
 
 export async function authenticateDevice(req: VercelRequest) {
   const deviceId = String(req.headers['x-device-id'] || '')
@@ -20,10 +20,9 @@ export async function authenticateDevice(req: VercelRequest) {
 }
 
 export async function verifyUserToken(authHeader: string | undefined) {
-  const { getAdmin } = await import('./admin')
   const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : ''
   if (!token) return null
-  return getAdmin().auth().verifyIdToken(token)
+  return auth().verifyIdToken(token)
 }
 
 export async function verifyPatientUser(uid: string, patientId: string) {

@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { db, sha256, getAdmin } from './_lib/admin'
+import { db, fieldValue, sha256 } from './_lib/admin'
 import { handleOptions, readBody } from './_lib/http'
 import { verifyPatientUser, verifyUserToken } from './_lib/deviceAuth'
 
@@ -30,7 +30,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.status(403).json({ error: 'No patient access' })
       return
     }
-    const now = getAdmin().firestore.FieldValue.serverTimestamp()
+    const now = fieldValue().serverTimestamp()
     await db().collection('devices').doc(device_identifier).set({
       patient_id,
       device_identifier,

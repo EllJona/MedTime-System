@@ -1,60 +1,64 @@
-import * as crypto from 'crypto'
-import { createRequire } from 'module'
+import { createHash } from 'crypto'
+import { cert, getApps, initializeApp } from 'firebase-admin/app'
+import { getAuth } from 'firebase-admin/auth'
+import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore'
 
-const require = createRequire(import.meta.url)
-
-type Admin = typeof import('firebase-admin')
-
-let adminMod: Admin | null = null
-let ready = false
-
-function loadAdmin(): Admin {
-  if (!adminMod) {
-    // CJS load evita crash ESM no Vercel com "type": "module"
-    adminMod = require('firebase-admin') as Admin
-  }
-  return adminMod
-}
-
-function parseServiceAccount(raw: string): Record<string, unknown> {
+function parseServiceAccount(raw: string): Record<string, string> {
   let text = raw.trim()
-  // aspas extras que às vezes vêm do painel Vercel
   if (
     (text.startsWith("'") && text.endsWith("'")) ||
     (text.startsWith('"') && text.endsWith('"') && !text.startsWith('{'))
   ) {
     text = text.slice(1, -1)
   }
-  const cred = JSON.parse(text) as Record<string, unknown>
+  const cred = JSON.parse(text) as Record<string, string>
   if (typeof cred.private_key === 'string') {
     cred.private_key = cred.private_key.replace(/\\n/g, '\n')
   }
   return cred
 }
 
-export function getAdmin() {
-  const admin = loadAdmin()
-  if (!ready) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT
-    if (!raw) {
-      throw new Error('FIREBASE_SERVICE_ACCOUNT env var missing')
-    }
-    const cred = parseServiceAccount(raw)
-    if (!admin.apps.length) {
-      admin.initializeApp({
-        credential: admin.credential.cert(cred as admin.ServiceAccount),
-        projectId: String(cred.project_id || cred.projectId || 'medtimes'),
-      })
-    }
-    ready = true
-  }
-  return admin
+function ensureApp() {
+  if (getApps().length) return
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT
+  if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var missing')
+  const cred = parseServiceAccount(raw)
+  initializeApp({
+    credential: cert(cred),
+    projectId: cred.project_id || 'medtimes',
+  })
 }
 
+export function getAdmin() {
+  ensureApp()
+  return {
+    firestore: Object.assign(getFirestore, {
+      FieldValue,
+      Timestamp,
+    }),
+    auth: () => getAuth(),
+  }
+}
+
+/** Compat: código antigo usa getAdmin().firestore.FieldValue */
 export function db() {
-  return getAdmin().firestore()
+  ensureApp()
+  return getFirestore()
+}
+
+export function fieldValue() {
+  return FieldValue
+}
+
+export function timestamp() {
+  return Timestamp
+}
+
+export function auth() {
+  ensureApp()
+  return getAuth()
 }
 
 export function sha256(value: string): string {
-  return crypto.createHash('sha256').update(value, 'utf8').digest('hex')
+  return createHash('sha256').update(value, 'utf8').digest('hex')
 }
