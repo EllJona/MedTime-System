@@ -19,6 +19,8 @@ function nowTime(): string {
 
 export function MedicationModal({ open, medication, onClose }: MedicationModalProps) {
   const upsertMedication = useMedStore((s) => s.upsertMedication)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [values, setValues] = useState<MedicationFormValues>({
     name: '',
     dosage: 1,
@@ -52,8 +54,16 @@ export function MedicationModal({ open, medication, onClose }: MedicationModalPr
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    await upsertMedication(values, medication || null)
-    onClose()
+    setSaving(true)
+    setError(null)
+    try {
+      await upsertMedication(values, medication || null)
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Falha ao salvar remédio')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -142,6 +152,8 @@ export function MedicationModal({ open, medication, onClose }: MedicationModalPr
             </div>
           </div>
 
+          {error && <p className="text-xs text-red-600">{error}</p>}
+
           <div className="pt-2 flex justify-end gap-2">
             <button
               type="button"
@@ -152,9 +164,10 @@ export function MedicationModal({ open, medication, onClose }: MedicationModalPr
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow"
+              disabled={saving}
+              className="px-4 py-2 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow disabled:opacity-50"
             >
-              Salvar
+              {saving ? 'Salvando…' : 'Salvar'}
             </button>
           </div>
         </form>

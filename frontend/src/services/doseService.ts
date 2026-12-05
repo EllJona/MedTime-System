@@ -33,13 +33,15 @@ export async function generateDoseLogsForSchedule(input: {
   )
   const batchClear = writeBatch(db)
   const now = Date.now()
+  let clearCount = 0
   existing.docs.forEach((d) => {
     const t = d.data().scheduled_at?.toDate?.() as Date | undefined
     if (t && t.getTime() >= now) {
       batchClear.update(d.ref, { status: 'cancelled', notes: '[reschedule]' })
+      clearCount += 1
     }
   })
-  await batchClear.commit()
+  if (clearCount > 0) await batchClear.commit()
 
   const horizon = input.horizonDays ?? 7
   const end = new Date(now + horizon * 24 * 60 * 60 * 1000)
@@ -67,7 +69,7 @@ export async function generateDoseLogsForSchedule(input: {
     cursor = new Date(cursor.getTime() + input.intervalMinutes * 60 * 1000)
     count += 1
   }
-  await batch.commit()
+  if (count > 0) await batch.commit()
 }
 
 export async function listDoseLogs(patientId: string): Promise<DoseLogDoc[]> {
@@ -151,15 +153,20 @@ export async function confirmDoseByMedAndTime(
 }
 
 export async function bumpDeviceVersions(patientId: string) {
-  const devices = await getDocs(
-    query(collection(db, 'devices'), where('patient_id', '==', patientId), where('is_active', '==', true)),
-  )
-  const batch = writeBatch(db)
-  devices.docs.forEach((d) => {
-    const v = Number(d.data().configuration_version || 1) + 1
-    batch.update(d.ref, { configuration_version: v, updated_at: serverTimestamp() })
-  })
-  await batch.commit()
+  try {
+    const devices = await getDocs(
+      query(collection(db, 'devices'), where('patient_id', '==', patientId), where('is_active', '==', true)),
+    )
+    if (devices.empty) return
+    const batch = writeBatch(db)
+    devices.docs.forEach((d) => {
+      const v = Number(d.data().configuration_version || 1) + 1
+      batch.update(d.ref, { configuration_version: v, updated_at: serverTimestamp() })
+    })
+    await batch.commit()
+  } catch {
+    // Sem índice/device: não bloqueia salvar remédio
+  }
 }
 
 export async function ensureDemoSeedMarker(patientId: string) {
