@@ -128,6 +128,12 @@ export function SupplyModal({ open, onClose }: SupplyModalProps) {
             <p className="text-sm text-slate-600">
               Cunha <strong>{session.filled + 1}</strong> de <strong>{session.count}</strong>
             </p>
+            {session.deviceId ? (
+              <p className="text-xs text-teal-800 bg-teal-50 rounded-lg px-3 py-2">
+                Comando enviado à caixa. A tampa deve abrir em até ~5 s (Wi‑Fi). Se não abrir, reinicie
+                a caixa e clique em Encerrar → Abastecer de novo.
+              </p>
+            ) : null}
             {current && (
               <div className="bg-slate-50 rounded-xl p-3 text-sm space-y-1">
                 <div className="font-medium text-slate-800">{current.medication_name}</div>
