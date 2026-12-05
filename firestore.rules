@@ -12,12 +12,9 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/patient_users/$(linkId(patientId)))
         && myLink(patientId).status == 'active';
     }
-    function isSelf(patientId) {
-      return hasPatientAccess(patientId) && myLink(patientId).relationship_type == 'self';
-    }
-    function hasPerm(patientId, perm) {
-      return hasPatientAccess(patientId)
-        && (isSelf(patientId) || myLink(patientId).permissions[perm] == true);
+    // MVP: qualquer vínculo ativo pode gerenciar o paciente
+    function canManage(patientId) {
+      return hasPatientAccess(patientId);
     }
 
     match /users/{userId} {
@@ -33,9 +30,15 @@ service cloud.firestore {
     }
 
     match /patient_users/{linkId} {
-      allow read: if signedIn() && (resource.data.user_id == uid() || hasPatientAccess(resource.data.patient_id));
+      allow read: if signedIn() && (
+        resource.data.user_id == uid()
+        || hasPatientAccess(resource.data.patient_id)
+      );
       allow create: if signedIn();
-      allow update: if signedIn() && (resource.data.user_id == uid() || isSelf(resource.data.patient_id));
+      allow update: if signedIn() && (
+        resource.data.user_id == uid()
+        || hasPatientAccess(resource.data.patient_id)
+      );
       allow delete: if false;
     }
 
@@ -46,31 +49,28 @@ service cloud.firestore {
 
     match /medications/{id} {
       allow read: if hasPatientAccess(resource.data.patient_id);
-      allow create: if signedIn() && hasPerm(request.resource.data.patient_id, 'manage_medications');
-      allow update: if hasPerm(resource.data.patient_id, 'manage_medications');
+      allow create: if canManage(request.resource.data.patient_id);
+      allow update: if canManage(resource.data.patient_id);
       allow delete: if false;
     }
 
     match /schedules/{id} {
       allow read: if hasPatientAccess(resource.data.patient_id);
-      allow create: if signedIn() && hasPerm(request.resource.data.patient_id, 'manage_schedules');
-      allow update: if hasPerm(resource.data.patient_id, 'manage_schedules');
+      allow create: if canManage(request.resource.data.patient_id);
+      allow update: if canManage(resource.data.patient_id);
       allow delete: if false;
     }
 
-    // Cliente pode criar scheduled, cancelar scheduled e confirmar taken/not_taken
-    // (self ou cuidador com permissão) a partir de scheduled/released/awaiting_confirmation.
     match /dose_logs/{id} {
       allow read: if hasPatientAccess(resource.data.patient_id);
-      allow create: if signedIn()
-        && hasPerm(request.resource.data.patient_id, 'manage_schedules')
+      allow create: if canManage(request.resource.data.patient_id)
         && request.resource.data.status == 'scheduled';
       allow update: if hasPatientAccess(resource.data.patient_id) && (
-        (hasPerm(resource.data.patient_id, 'manage_schedules')
+        (canManage(resource.data.patient_id)
           && resource.data.status == 'scheduled'
           && request.resource.data.status in ['cancelled', 'not_taken', 'scheduled'])
         ||
-        (hasPerm(resource.data.patient_id, 'confirm_doses')
+        (hasPatientAccess(resource.data.patient_id)
           && resource.data.status in ['scheduled', 'released', 'awaiting_confirmation']
           && request.resource.data.status in ['taken', 'not_taken'])
       );
@@ -93,7 +93,7 @@ service cloud.firestore {
 
     match /device_events/{id} {
       allow read: if signedIn();
-      allow write: if false; // Cloud Functions (Admin SDK)
+      allow write: if false;
     }
   }
 }
