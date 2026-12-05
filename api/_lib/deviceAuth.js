@@ -1,4 +1,4 @@
-const { auth, db, sha256 } = require('./admin.cjs')
+const { auth, db, sha256 } = require('./admin.js')
 
 async function authenticateDevice(req) {
   const deviceId = String(req.headers['x-device-id'] || '')
@@ -28,3 +28,4 @@ module.exports = {
   verifyUserToken,
   verifyPatientUser,
 }
+

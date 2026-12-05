@@ -1,4 +1,4 @@
-const { ensureApp, db } = require('./_lib/admin.cjs')
+const { ensureApp, db } = require('./_lib/admin.js')
 
 module.exports = async function handler(_req, res) {
   try {
@@ -17,3 +17,5 @@ module.exports = async function handler(_req, res) {
     })
   }
 }
+
+

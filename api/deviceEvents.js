@@ -1,6 +1,6 @@
-const { db, fieldValue, timestamp } = require('./_lib/admin.cjs')
-const { authenticateDevice } = require('./_lib/deviceAuth.cjs')
-const { handleOptions, readBody } = require('./_lib/http.cjs')
+const { db, fieldValue, timestamp } = require('./_lib/admin.js')
+const { authenticateDevice } = require('./_lib/deviceAuth.js')
+const { handleOptions, readBody } = require('./_lib/http.js')
 
 module.exports = async function handler(req, res) {
   if (handleOptions(req, res)) return
@@ -79,3 +79,5 @@ module.exports = async function handler(req, res) {
     res.status(500).json({ error: e instanceof Error ? e.message : 'Internal error' })
   }
 }
+
+

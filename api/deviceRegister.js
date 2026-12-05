@@ -1,6 +1,6 @@
-const { db, fieldValue, sha256 } = require('./_lib/admin.cjs')
-const { handleOptions, readBody } = require('./_lib/http.cjs')
-const { verifyPatientUser, verifyUserToken } = require('./_lib/deviceAuth.cjs')
+const { db, fieldValue, sha256 } = require('./_lib/admin.js')
+const { handleOptions, readBody } = require('./_lib/http.js')
+const { verifyPatientUser, verifyUserToken } = require('./_lib/deviceAuth.js')
 
 module.exports = async function handler(req, res) {
   if (handleOptions(req, res)) return
@@ -42,3 +42,5 @@ module.exports = async function handler(req, res) {
     res.status(500).json({ error: e instanceof Error ? e.message : 'Internal error' })
   }
 }
+
+
