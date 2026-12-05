@@ -1,9 +1,8 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { db, fieldValue, timestamp } from './_lib/admin'
-import { authenticateDevice } from './_lib/deviceAuth'
-import { handleOptions, readBody } from './_lib/http'
+const { db, fieldValue, timestamp } = require('./_lib/admin.cjs')
+const { authenticateDevice } = require('./_lib/deviceAuth.cjs')
+const { handleOptions, readBody } = require('./_lib/http.cjs')
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+module.exports = async function handler(req, res) {
   if (handleOptions(req, res)) return
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'POST only' })
@@ -15,13 +14,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.status(401).json({ error: 'Unauthorized' })
       return
     }
-    const body = readBody<{
-      event_id?: string
-      dose_id?: string
-      event_type?: string
-      occurred_at?: string
-      payload?: unknown
-    }>(req)
+    const body = readBody(req)
     const { event_id, dose_id, event_type, occurred_at, payload } = body
     if (!event_id || !event_type || !occurred_at) {
       res.status(400).json({ error: 'event_id, event_type, occurred_at required' })

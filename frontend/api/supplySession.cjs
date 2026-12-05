@@ -1,9 +1,8 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { db, fieldValue } from './_lib/admin'
-import { verifyPatientUser, verifyUserToken } from './_lib/deviceAuth'
-import { handleOptions, readBody } from './_lib/http'
+const { db, fieldValue } = require('./_lib/admin.cjs')
+const { verifyPatientUser, verifyUserToken } = require('./_lib/deviceAuth.cjs')
+const { handleOptions, readBody } = require('./_lib/http.cjs')
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+module.exports = async function handler(req, res) {
   if (handleOptions(req, res)) return
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'POST only' })
@@ -15,14 +14,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.status(401).json({ error: 'Missing user token' })
       return
     }
-    const body = readBody<{
-      patient_id?: string
-      device_id?: string
-      action?: string
-      count?: number
-      slot_index?: number
-      dose_id?: string
-    }>(req)
+    const body = readBody(req)
     const { patient_id, device_id, action, count, slot_index, dose_id } = body
     if (!patient_id || !device_id || !action) {
       res.status(400).json({ error: 'patient_id, device_id, action required' })
@@ -60,11 +52,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .sort((a, b) => a.t - b.t)
         .slice(0, n)
 
+      const sessionCount = Math.max(1, upcoming.length || n)
       const sessionRef = db().collection('supply_sessions').doc()
       await sessionRef.set({
         patient_id,
         device_id,
-        count: n,
+        count: sessionCount,
         filled: 0,
         dose_ids: upcoming.map((d) => d.id),
         status: 'active',
@@ -74,7 +67,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       })
 
       await deviceRef.update({
-        pending_command: { type: 'SUPPLY_START', count: n, session_id: sessionRef.id },
+        pending_command: {
+          type: 'SUPPLY_START',
+          count: sessionCount,
+          session_id: sessionRef.id,
+        },
         configuration_version: FV.increment(1),
         updated_at: now,
       })
@@ -82,7 +79,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.status(200).json({
         ok: true,
         session_id: sessionRef.id,
-        count: n,
+        count: sessionCount,
         doses: upcoming.map((d, i) => ({
           dose_id: d.id,
           slot_index: i,
@@ -102,6 +99,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await db().collection('dose_logs').doc(String(dose_id)).update({
         slot_index: slot,
         loaded_at: now,
+      })
+      // Avisa a caixa: avança a roda / confirma cunha física
+      await deviceRef.update({
+        pending_command: { type: 'SUPPLY_ACK', slot_index: slot },
+        configuration_version: FV.increment(1),
+        updated_at: now,
       })
       res.status(200).json({ ok: true, dose_id, slot_index: slot })
       return

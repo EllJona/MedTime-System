@@ -1,9 +1,8 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { db, fieldValue, sha256 } from './_lib/admin'
-import { handleOptions, readBody } from './_lib/http'
-import { verifyPatientUser, verifyUserToken } from './_lib/deviceAuth'
+const { db, fieldValue, sha256 } = require('./_lib/admin.cjs')
+const { handleOptions, readBody } = require('./_lib/http.cjs')
+const { verifyPatientUser, verifyUserToken } = require('./_lib/deviceAuth.cjs')
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+module.exports = async function handler(req, res) {
   if (handleOptions(req, res)) return
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'POST only' })
@@ -15,12 +14,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.status(401).json({ error: 'Missing user token' })
       return
     }
-    const body = readBody<{
-      patient_id?: string
-      device_identifier?: string
-      device_secret?: string
-      firmware_info?: string
-    }>(req)
+    const body = readBody(req)
     const { patient_id, device_identifier, device_secret, firmware_info } = body
     if (!patient_id || !device_identifier || !device_secret) {
       res.status(400).json({ error: 'patient_id, device_identifier, device_secret required' })

@@ -199,6 +199,7 @@ void handleLine(const String& line) {
   const char* cmd = doc["cmd"] | "";
   if (strcmp(cmd, "SCHEDULE") == 0) handleSchedule(doc.as<JsonObject>());
   else if (strcmp(cmd, "SUPPLY_START") == 0) startSupply(doc["count"] | 12);
+  else if (strcmp(cmd, "SUPPLY_ACK") == 0) ackSupplySlot();
   else if (strcmp(cmd, "SUPPLY_END") == 0) endSupply();
   else if (strcmp(cmd, "TIME") == 0) g_clock_minutes = doc["minutes"] | 0;
   else if (strcmp(cmd, "RELEASE") == 0) {

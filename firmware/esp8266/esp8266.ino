@@ -15,7 +15,7 @@
 #define SERIAL_MEGA Serial
 #endif
 
-static const uint32_t SYNC_INTERVAL_MS = 30000;
+static const uint32_t SYNC_INTERVAL_MS = 3000; // responde rápido a SUPPLY_START/ACK
 static const uint32_t HEARTBEAT_INTERVAL_MS = 120000;
 
 int knownVersion = 0;
@@ -114,6 +114,9 @@ void handlePendingCommand(JsonVariant cmd) {
   if (strcmp(type, "SUPPLY_START") == 0) {
     doc["cmd"] = "SUPPLY_START";
     doc["count"] = cmd["count"] | 12;
+  } else if (strcmp(type, "SUPPLY_ACK") == 0) {
+    doc["cmd"] = "SUPPLY_ACK";
+    doc["slot_index"] = cmd["slot_index"] | 0;
   } else if (strcmp(type, "SUPPLY_END") == 0) {
     doc["cmd"] = "SUPPLY_END";
   } else {

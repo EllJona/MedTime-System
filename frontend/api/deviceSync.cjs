@@ -1,9 +1,8 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { db, fieldValue } from './_lib/admin'
-import { authenticateDevice } from './_lib/deviceAuth'
-import { handleOptions } from './_lib/http'
+const { db, fieldValue } = require('./_lib/admin.cjs')
+const { authenticateDevice } = require('./_lib/deviceAuth.cjs')
+const { handleOptions } = require('./_lib/http.cjs')
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+module.exports = async function handler(req, res) {
   if (handleOptions(req, res)) return
   if (req.method !== 'GET') {
     res.status(405).json({ error: 'GET only' })
@@ -17,7 +16,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const known = Number(req.query.known_version ?? -1)
     const fresh = await db().collection('devices').doc(device.id).get()
-    const data = fresh.data()!
+    const data = fresh.data()
     const version = Number(data.configuration_version || 1)
     const pending = data.pending_command || null
 
@@ -36,7 +35,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const doses = snap.docs
       .map((d) => {
         const row = d.data()
-        const scheduled = row.scheduled_at?.toDate?.() as Date
+        const scheduled = row.scheduled_at?.toDate?.()
         return {
           dose_id: d.id,
           medication_id: row.medication_id || null,

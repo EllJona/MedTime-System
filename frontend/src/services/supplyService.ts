@@ -160,9 +160,10 @@ export async function ackSupplySlot(
   const dose = session.doses[slotIndex]
   if (!dose) throw new Error('Cunha inválida')
 
+  let sentToDevice = false
   if (session.viaFunctions && session.deviceId) {
     try {
-      await fetch(`${API_BASE}/api/supplySession`, {
+      const res = await fetch(`${API_BASE}/api/supplySession`, {
         method: 'POST',
         headers: await authHeader(),
         body: JSON.stringify({
@@ -173,6 +174,7 @@ export async function ackSupplySlot(
           dose_id: dose.dose_id,
         }),
       })
+      sentToDevice = res.ok
     } catch {
       /* fallback abaixo */
     }
@@ -182,6 +184,15 @@ export async function ackSupplySlot(
     slot_index: slotIndex,
     loaded_at: serverTimestamp(),
   })
+
+  // Confirmar no app também manda a caixa avançar a cunha
+  if (session.deviceId && !sentToDevice) {
+    await updateDoc(doc(db, 'devices', session.deviceId), {
+      pending_command: { type: 'SUPPLY_ACK', slot_index: slotIndex },
+      configuration_version: increment(1),
+      updated_at: serverTimestamp(),
+    }).catch(() => undefined)
+  }
 
   const filled = slotIndex + 1
   await updateDoc(doc(db, 'supply_sessions', session.sessionId), {

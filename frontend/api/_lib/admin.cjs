@@ -1,17 +1,17 @@
-import { createHash } from 'crypto'
-import { cert, getApps, initializeApp } from 'firebase-admin/app'
-import { getAuth } from 'firebase-admin/auth'
-import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore'
+const { createHash } = require('crypto')
+const { cert, getApps, initializeApp } = require('firebase-admin/app')
+const { getAuth } = require('firebase-admin/auth')
+const { FieldValue, getFirestore, Timestamp } = require('firebase-admin/firestore')
 
-function parseServiceAccount(raw: string): Record<string, string> {
-  let text = raw.trim()
+function parseServiceAccount(raw) {
+  let text = String(raw || '').trim()
   if (
     (text.startsWith("'") && text.endsWith("'")) ||
     (text.startsWith('"') && text.endsWith('"') && !text.startsWith('{'))
   ) {
     text = text.slice(1, -1)
   }
-  const cred = JSON.parse(text) as Record<string, string>
+  const cred = JSON.parse(text)
   if (typeof cred.private_key === 'string') {
     cred.private_key = cred.private_key.replace(/\\n/g, '\n')
   }
@@ -29,36 +29,33 @@ function ensureApp() {
   })
 }
 
-export function getAdmin() {
-  ensureApp()
-  return {
-    firestore: Object.assign(getFirestore, {
-      FieldValue,
-      Timestamp,
-    }),
-    auth: () => getAuth(),
-  }
-}
-
-/** Compat: código antigo usa getAdmin().firestore.FieldValue */
-export function db() {
+function db() {
   ensureApp()
   return getFirestore()
 }
 
-export function fieldValue() {
+function fieldValue() {
   return FieldValue
 }
 
-export function timestamp() {
+function timestamp() {
   return Timestamp
 }
 
-export function auth() {
+function auth() {
   ensureApp()
   return getAuth()
 }
 
-export function sha256(value: string): string {
+function sha256(value) {
   return createHash('sha256').update(value, 'utf8').digest('hex')
+}
+
+module.exports = {
+  db,
+  fieldValue,
+  timestamp,
+  auth,
+  sha256,
+  ensureApp,
 }

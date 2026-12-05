@@ -1,6 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
-
-export function cors(res: VercelResponse) {
+function cors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS')
   res.setHeader(
@@ -9,7 +7,7 @@ export function cors(res: VercelResponse) {
   )
 }
 
-export function handleOptions(req: VercelRequest, res: VercelResponse): boolean {
+function handleOptions(req, res) {
   cors(res)
   if (req.method === 'OPTIONS') {
     res.status(204).end()
@@ -18,13 +16,19 @@ export function handleOptions(req: VercelRequest, res: VercelResponse): boolean 
   return false
 }
 
-export function readBody<T = Record<string, unknown>>(req: VercelRequest): T {
+function readBody(req) {
   if (typeof req.body === 'string') {
     try {
-      return JSON.parse(req.body) as T
+      return JSON.parse(req.body)
     } catch {
-      return {} as T
+      return {}
     }
   }
-  return (req.body || {}) as T
+  return req.body || {}
+}
+
+module.exports = {
+  cors,
+  handleOptions,
+  readBody,
 }
